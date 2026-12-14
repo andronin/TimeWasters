@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MURDER AT BLACKWOOD MANOR — 8-Bit Mystery</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0d0d1f; --panel:#161632; --panel2:#1e1e42; --ink:#e8e8f0;
+    --accent:#ff2e63; --gold:#ffd23f; --teal:#08d9d6;
+    --green:#2ee66b; --dim:#8a8ab0; --line:#2a2a55;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Press Start 2P', monospace;
+    display:flex;align-items:center;justify-content:center;
+    padding:16px;
+    image-rendering:pixelated;
+    overflow-x:hidden;
+  }
+  /* CRT scanlines */
+  body::after{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:999;
+    background:repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0px, rgba(0,0,0,.18) 1px, transparent 2px, transparent 4px);
+    mix-blend-mode:multiply;
+  }
+  .cabinet{
+    width:100%;max-width:960px;
+    background:var(--panel);
+    border:4px solid var(--line);
+    box-shadow:0 0 0 4px #000, 0 0 40px rgba(255,46,99,.25), inset 0 0 60px rgba(0,0,0,.5);
+    padding:18px;
+    position:relative;
+  }
+  .cabinet::before,.cabinet::after{
+    content:"";position:absolute;width:12px;height:12px;background:var(--bg);
+  }
+  .cabinet::before{top:-4px;left:-4px;}
+  .cabinet::after{bottom:-4px;right:-4px;}
+
+  header{ text-align:center;margin-bottom:14px;border-bottom:4px solid var(--line);padding-bottom:12px;}
+  h1{
+    font-size:20px;color:var(--accent);letter-spacing:2px;line-height:1.5;
+    text-shadow:3px 3px 0 #000, 0 0 12px rgba(255,46,99,.6);
+  }
+  .tagline{font-size:8px;color:var(--teal);margin-top:8px;letter-spacing:1px;}
+  .topbar{display:flex;justify-content:space-between;align-items:center;margin-top:10px;}
+  .seed{font-size:8px;color:var(--dim);}
+  .sndbtn{
+    font-family:inherit;font-size:8px;background:var(--panel2);color:var(--gold);
+    border:2px solid var(--line);padding:6px 8px;cursor:pointer;
+  }
+  .sndbtn:hover{border-color:var(--gold);}
+
+  .layout{display:grid;grid-template-columns:1fr 300px;gap:14px;}
+  @media(max-width:760px){.layout{grid-template-columns:1fr;}}
+
+  .panel{background:var(--panel2);border:3px solid var(--line);padding:12px;}
+  .panel h2{
+    font-size:10px;color:var(--gold);letter-spacing:1px;margin-bottom:10px;
+    border-bottom:2px solid var(--line);padding-bottom:6px;
+  }
+
+  .scene-title{font-size:13px;color:var(--teal);text-shadow:2px 2px 0 #000;}
+  .sprite{
+    font-size:56px;text-align:center;margin:12px 0;line-height:1;
+    filter:drop-shadow(4px 4px 0 rgba(0,0,0,.6));
+    animation:bob 1.2s steps(2) infinite;
+  }
+  @keyframes bob{0%{transform:translateY(0)}50%{transform:translateY(-4px)}100%{transform:translateY(0)}}
+  .desc{font-size:9px;line-height:2;color:var(--ink);margin-bottom:14px;min-height:70px;}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .btn{
+    font-family:inherit;font-size:8px;line-height:1.6;
+    background:var(--panel);color:var(--ink);
+    border:3px solid var(--line);padding:10px 8px;cursor:pointer;text-align:left;
+    transition:transform .05s;
+  }
+  .btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent);transform:translate(-2px,-2px);box-shadow:2px 2px 0 #000;}
+  .btn:active:not(:disabled){transform:translate(0,0);box-shadow:none;}
+  .btn:disabled{opacity:.35;cursor:not-allowed;}
+  .btn.done{color:var(--green);}
+  .nav{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+  .nav .btn{flex:1;text-align:center;}
+
+  .suspect{
+    display:flex;align-items:center;gap:8px;font-size:8px;line-height:1.5;
+    background:var(--panel);border:2px solid var(--line);border-left:4px solid var(--dim);
+    padding:8px;margin-bottom:6px;cursor:pointer;
+  }
+  .suspect:hover{border-left-color:var(--gold);}
+  .suspect.talked{border-left-color:var(--green);opacity:.75;}
+  .suspect .face{font-size:18px;}
+  .suspect .nm{color:var(--ink);}
+  .suspect .rl{color:var(--dim);font-size:7px;display:block;margin-top:3px;}
+
+  .evi{font-size:8px;line-height:1.7;color:var(--ink);background:var(--panel);
+    border:2px solid var(--line);border-left:4px solid var(--gold);
+    padding:8px;margin-bottom:6px;}
+  .evi.decoy{border-left-color:var(--accent);}
+  .evi.new{animation:flash .5s steps(2) 4;}
+  @keyframes flash{0%{background:var(--gold);color:#000}100%{background:var(--panel);color:var(--ink)}}
+  .empty{font-size:8px;color:var(--dim);line-height:1.8;}
+
+  .log{font-size:7px;line-height:1.9;color:var(--green);background:#050510;
+    border:2px solid var(--line);padding:8px;max-height:120px;overflow-y:auto;}
+  .log div{margin-bottom:4px;}
+
+  .accuse{
+    width:100%;font-family:inherit;font-size:11px;margin-top:12px;
+    background:var(--accent);color:#fff;border:4px solid #fff;
+    padding:14px;cursor:pointer;letter-spacing:1px;
+    text-shadow:2px 2px 0 #000;
+  }
+  .accuse:hover{background:#fff;color:var(--accent);text-shadow:none;}
+
+  .overlay{
+    position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:1000;
+    display:none;align-items:center;justify-content:center;padding:16px;
+  }
+  .overlay.show{display:flex;}
+  .modal{
+    background:var(--panel);border:4px solid var(--accent);
+    box-shadow:0 0 0 4px #000,0 0 40px rgba(255,46,99,.5);
+    padding:22px;max-width:560px;width:100%;max-height:90vh;overflow-y:auto;
+  }
+  .modal h3{font-size:13px;color:var(--accent);margin-bottom:14px;text-shadow:2px 2px 0 #000;line-height:1.5;}
+  .modal .body{font-size:9px;line-height:2;color:var(--ink);margin-bottom:16px;}
+  .modal .body .quote{color:var(--teal);}
+  .pick{
+    display:block;width:100%;font-family:inherit;font-size:8px;line-height:1.6;text-align:left;
+    background:var(--panel2);color:var(--ink);border:3px solid var(--line);
+    padding:10px;margin-bottom:8px;cursor:pointer;
+  }
+  .pick:hover{border-color:var(--gold);color:var(--gold);}
+  .pick .f{font-size:16px;margin-right:8px;}
+  .modalbtn{
+    font-family:inherit;font-size:9px;background:var(--teal);color:#000;border:3px solid #fff;
+    padding:12px 18px;cursor:pointer;width:100%;
+  }
+  .modalbtn:hover{background:#fff;}
+  .modal.win h3{color:var(--green);}
+  .modal.lose h3{color:var(--accent);}
+  .big{font-size:40px;text-align:center;margin:10px 0;}
+
+  .intro .modal{border-color:var(--teal);}
+  .intro h3{color:var(--teal);}
+  .blink{animation:blink 1s steps(2) infinite;}
+  @keyframes blink{0%{opacity:1}50%{opacity:0}100%{opacity:1}}
+</style>
+</head>
+<body>
+<div class="cabinet">
+  <header>
+    <h1>MURDER AT<br>BLACKWOOD MANOR</h1>
+    <div class="tagline">▚ AN 8-BIT WHODUNIT ▞</div>
+    <div class="topbar">
+      <div class="seed" id="caseNo">CASE #----</div>
+      <button class="sndbtn" id="sndBtn">SOUND: ON</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div class="panel">
+      <div class="scene-title" id="locTitle">THE STUDY</div>
+      <div class="sprite" id="locSprite">🕯️</div>
+      <div class="desc" id="locDesc"></div>
+      <div class="actions" id="actions"></div>
+      <div class="nav" id="nav"></div>
+    </div>
+
+    <div>
+      <div class="panel" style="margin-bottom:14px;">
+        <h2>SUSPECTS</h2>
+        <div id="suspects"></div>
+      </div>
+      <div class="panel" style="margin-bottom:14px;">
+        <h2>EVIDENCE <span id="eviCount" style="color:var(--dim)">(0)</span></h2>
+        <div id="evidence"></div>
+      </div>
+      <div class="panel">
+        <h2>DETECTIVE LOG</h2>
+        <div class="log" id="log"></div>
+      </div>
+      <button class="accuse" id="accuseBtn">⚖ ACCUSE</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay intro show" id="introOverlay">
+  <div class="modal">
+    <h3>▚ THE CASE ▞</h3>
+    <div class="body">
+      <div class="big">💀</div>
+      LORD ALARIC BLACKWOOD lies dead in his study,
+      a glass of sherry at his lips. The constable is
+      two hours away. <span style="color:var(--gold)">You are the only detective.</span>
+      <br><br>
+      Five souls under this roof. One murderer.
+      Search the manor, question the household,
+      and weigh the evidence.
+      <br><br>
+      <span style="color:var(--accent)">The killer is different in every game.</span>
+      Can you unmask them?
+      <br><br>
+      <span class="blink" style="color:var(--teal)">▼ PRESS START ▼</span>
+    </div>
+    <button class="modalbtn" id="startBtn">BEGIN INVESTIGATION</button>
+  </div>
+</div>
+
+<div class="overlay" id="modalOverlay">
+  <div class="modal" id="modalBox">
+    <h3 id="modalTitle"></h3>
+    <div class="body" id="modalBody"></div>
+    <div id="modalActions"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   MURDER AT BLACKWOOD MANOR — single-file 8-bit whodunit
+   The murderer is randomized each playthrough. Three signature
+   clues point at the killer; two decoy clues frame innocents
+   whose alibis clear them. Deduce, then accuse.
+   ============================================================ */
+
+const SUSPECTS = [
+  {id:'butler',  name:'EDWARDS',  role:'THE BUTLER',        face:'🎩', item:'a ring of master keys'},
+  {id:'niece',   name:'VICTORIA', role:'THE NIECE & HEIR',  face:'💎', item:'an emerald brooch'},
+  {id:'partner', name:'GRAYSON',  role:'BUSINESS PARTNER',  face:'💼', item:'a signed IOU'},
+  {id:'cook',    name:'HENDERSON',role:'THE COOK',          face:'🍳', item:'a poison vial'},
+  {id:'doctor',  name:'WHITMORE', role:'FAMILY DOCTOR',     face:'💉', item:'a syringe'},
+];
+
+const SIGNATURE = {
+  butler:[
+    'Fresh scratch marks on the study lock — consistent with a MASTER KEY. Only one ring holds every key.',
+    'A loose key was found beneath the body — it matches the butler\'s key ring.',
+    'The side door was UNLOCKED, not forced. Only staff with keys could slip in unseen.'
+  ],
+  niece:[
+    'A thread of GREEN SILK snagged on the window latch — the color of Victoria\'s emerald brooch.',
+    'Victoria\'s emerald brooch was found snapped near the rose garden.',
+    'A servant glimpsed a young woman in green leaving the study just before midnight.'
+  ],
+  partner:[
+    'A crumpled IOU for a staggering sum lies in the study — Grayson owes Blackwood everything.',
+    'A threatening letter mentions Grayson\'s GAMBLING DEBTS and a ruined name.',
+    'A matchbook from Grayson\'s private club was found beside the body.'
+  ],
+  cook:[
+    'A vial of labeled ARSENIC is missing from the kitchen — only the cook has access.',
+    'A bitter-almond smell lingers in the study. The sherry was POISONED.',
+    'Herb-stained gloves were discarded by the garden door — Henderson\'s size.'
+  ],
+  doctor:[
+    'A SYRINGE was found near the body — matching the ones in Dr. Whitmore\'s bag.',
+    'The dosage suggests someone who KNOWS pharmacology — a physician\'s hand.',
+    'A medical glove was tossed into the rose garden. Whitmore\'s monogram is on the cuff.'
+  ],
+};
+
+const DECOY = {
+  butler:'Edwards\' monogrammed handkerchief was found dropped near the study door.',
+  niece:'A strand of Victoria\'s hair was caught on the window latch.',
+  partner:'Grayson\'s silver cufflink glints on the floor beside the body.',
+  cook:'Henderson\'s ladle was dropped in the hall, still wet with sherry.',
+  doctor:'Whitmore\'s calling card was found tucked into the victim\'s collar.',
+};
+
+const ALIBI = {
+  butler:'"I was in the pantry cataloguing the wine. The COOK can vouch for me."',
+  niece:'"I was reading in the conservatory. The GARDENER saw me the whole evening."',
+  partner:'"I caught the 10 PM train. The BUTLER saw me off."',
+  cook:'"I was kneading bread with the HOUSEKEEPER. Ask her."',
+  doctor:'"I was at the village clinic. The LOG BOOK will show it."',
+};
+const KILLER_ALIBI = {
+  butler:'"I was... alone in the silver room. No one saw me. I read documents."',
+  niece:'"I was alone in my room. I heard nothing. Truly."',
+  partner:'"I never left the manor. I was... somewhere. It doesn\'t matter."',
+  cook:'"I was alone in the larder. Ask no one — they won\'t say."',
+  doctor:'"I was taking a solitary walk. Who would know where I went?"',
+};
+
+const LOCATIONS = {
+  study:  {name:'THE STUDY',  sprite:'🕯️', desc:'Lord Blackwood\'s study. The sherry glass still sits beside him. Dust motes drift in the candlelight. Something is wrong here.',
+    actions:[
+      {key:'study_body',  label:'EXAMINE THE BODY'},
+      {key:'study_desk',  label:'SEARCH THE DESK'},
+      {key:'study_window',label:'CHECK THE WINDOW'},
+    ]},
+  library:{name:'THE LIBRARY',sprite:'📚', desc:'Floor-to-ceiling shelves loom in the dark. A fire has nearly died. Someone was reading here recently — the chair is still warm.',
+    actions:[
+      {key:'lib_shelf',  label:'SEARCH THE SHELVES'},
+      {key:'lib_fire',   label:'EXAMINE THE FIREPLACE'},
+    ]},
+  kitchen:{name:'THE KITCHEN',sprite:'🍳', desc:'Copper pots gleam, but the air smells faintly of almonds. The pantry door hangs ajar. The stove is cold.',
+    actions:[
+      {key:'kit_pantry',label:'INSPECT THE PANTRY'},
+      {key:'kit_stove', label:'CHECK THE STOVE'},
+    ]},
+  garden: {name:'THE ROSE GARDEN',sprite:'🌹', desc:'Moonlight silvers the rose beds. Soft footprints press into the path. A struggle may have happened out here.',
+    actions:[
+      {key:'gar_bed',   label:'SEARCH THE ROSE BED'},
+      {key:'gar_prints',label:'FOLLOW THE FOOTPRINTS'},
+    ]},
+};
+
+const BODY_CLUE = 'Lord Blackwood was POISONED — no blade, no bruise. A bitter taste on his lips. This was deliberate.';
+const NEUTRAL = [
+  'Nothing useful — only dust and old paper.',
+  'A cold hearth and quiet. No answers here.',
+  'You find only trinkets. Whoever did this was careful.',
+  'Silence. The room keeps its secrets.',
+];
+
+let S = null;
+let soundOn = true;
+
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+
+function newGame(){
+  const killer = SUSPECTS[Math.floor(Math.random()*SUSPECTS.length)];
+  const others = shuffle(SUSPECTS.filter(s=>s.id!==killer.id));
+  const decoyTargets = others.slice(0,2);
+
+  const clues = [];
+  SIGNATURE[killer.id].forEach(t=>clues.push({text:t, pointsTo:killer.id, type:'signature'}));
+  decoyTargets.forEach(t=>clues.push({text:DECOY[t.id], pointsTo:t.id, type:'decoy'}));
+  shuffle(clues);
+
+  const actionKeys = [];
+  Object.values(LOCATIONS).forEach(loc=>loc.actions.forEach(a=>actionKeys.push(a.key)));
+  const clueActions = shuffle(actionKeys.filter(k=>k!=='study_body'));
+  const assignment = {study_body:{text:BODY_CLUE, pointsTo:null, type:'method'}};
+  clueActions.forEach((k,i)=>{ if(clues[i]) assignment[k]=clues[i]; });
+  clueActions.forEach((k,i)=>{ if(!assignment[k]) assignment[k]={text:NEUTRAL[i%NEUTRAL.length], pointsTo:null, type:'neutral'}; });
+
+  S = {
+    caseNo: String(1000+Math.floor(Math.random()*9000)),
+    killer: killer.id,
+    location:'study',
+    evidence:[], found:{}, talked:{}, gameOver:false,
+    assignment,
+  };
+  document.getElementById('caseNo').textContent = 'CASE #'+S.caseNo;
+  document.getElementById('log').innerHTML='';
+  renderAll();
+  log('🔦 Case opened. Lord Blackwood is dead. Find the killer.');
+}
+
+function renderAll(){ renderScene(); renderSuspects(); renderEvidence(); }
+
+function renderScene(){
+  const loc = LOCATIONS[S.location];
+  document.getElementById('locTitle').textContent = loc.name;
+  document.getElementById('locSprite').textContent = loc.sprite;
+  document.getElementById('locDesc').textContent = loc.desc;
+
+  const act = document.getElementById('actions'); act.innerHTML='';
+  loc.actions.forEach(a=>{
+    const b=document.createElement('button'); b.className='btn';
+    const done = S.found[a.key];
+    b.textContent = done ? '✓ '+a.label : a.label;
+    if(done) b.classList.add('done');
+    b.disabled = done || S.gameOver;
+    b.onclick=()=>investigate(a.key);
+    act.appendChild(b);
+  });
+
+  const nav=document.getElementById('nav'); nav.innerHTML='';
+  Object.keys(LOCATIONS).forEach(k=>{
+    if(k===S.location) return;
+    const b=document.createElement('button'); b.className='btn';
+    b.textContent='→ '+LOCATIONS[k].name;
+    b.onclick=()=>{ S.location=k; beep(220); renderScene(); log('Moved to '+LOCATIONS[k].name+'.'); };
+    nav.appendChild(b);
+  });
+}
+
+function renderSuspects(){
+  const box=document.getElementById('suspects'); box.innerHTML='';
+  SUSPECTS.forEach(s=>{
+    const d=document.createElement('div'); d.className='suspect'+(S.talked[s.id]?' talked':'');
+    const f=document.createElement('span'); f.className='face'; f.textContent=s.face;
+    const t=document.createElement('span');
+    const nm=document.createElement('span'); nm.className='nm'; nm.textContent=s.name;
+    const rl=document.createElement('span'); rl.className='rl'; rl.textContent=s.role;
+    t.appendChild(nm); t.appendChild(rl);
+    d.appendChild(f); d.appendChild(t);
+    d.onclick=()=>interview(s.id);
+    box.appendChild(d);
+  });
+}
+
+function renderEvidence(){
+  const box=document.getElementById('evidence'); box.innerHTML='';
+  document.getElementById('eviCount').textContent='('+S.evidence.length+')';
+  if(S.evidence.length===0){
+    const e=document.createElement('div'); e.className='empty';
+    e.textContent='No evidence yet. Search the manor.';
+    box.appendChild(e); return;
+  }
+  S.evidence.forEach((ev,i)=>{
+    const d=document.createElement('div');
+    d.className='evi'+(ev.type==='decoy'?' decoy':'')+(i===S.evidence.length-1?' new':'');
+    d.textContent='▸ '+ev.text;
+    box.appendChild(d);
+  });
+}
+
+function log(msg){
+  const l=document.getElementById('log');
+  const d=document.createElement('div'); d.textContent='> '+msg;
+  l.appendChild(d); l.scrollTop=l.scrollHeight;
+}
+
+function investigate(key){
+  if(S.found[key]||S.gameOver) return;
+  S.found[key]=true;
+  const clue=S.assignment[key];
+  if(clue.pointsTo || clue.type==='method'){ S.evidence.push(clue); beep(660); log('Evidence secured.'); }
+  else { beep(330); log(clue.text); }
+  renderScene(); renderEvidence();
+}
+
+function interview(id){
+  const s=SUSPECTS.find(x=>x.id===id);
+  const firstTime=!S.talked[id];
+  if(firstTime){ S.talked[id]=true; renderSuspects(); }
+  const isKiller = id===S.killer;
+  const line = isKiller ? KILLER_ALIBI[id] : ALIBI[id];
+  beep(isKiller?180:440);
+  showModal(
+    (firstTime?'INTERVIEW: ':'') + s.name+' — '+s.role,
+    '<div class="big">'+s.face+'</div><div class="quote">'+line+'</div>'+
+    (isKiller? '' : '<br><span style="color:var(--green)">Their alibi seems solid.</span>'),
+    [{label:'CLOSE', fn:closeModal}]
+  );
+  log('Interviewed '+s.name+'.');
+}
+
+function showModal(title, bodyHTML, buttons){
+  document.getElementById('modalTitle').textContent=title;
+  // bodyHTML is built only from this file's own trusted constants; no user input.
+  document.getElementById('modalBody').innerHTML=bodyHTML;
+  const act=document.getElementById('modalActions'); act.innerHTML='';
+  (buttons||[{label:'CLOSE', fn:closeModal}]).forEach(b=>{
+    const btn=document.createElement('button'); btn.className='modalbtn';
+    btn.textContent=b.label; btn.onclick=b.fn; act.appendChild(btn);
+  });
+  document.getElementById('modalOverlay').classList.add('show');
+}
+function closeModal(){ document.getElementById('modalOverlay').classList.remove('show'); }
+
+document.getElementById('accuseBtn').onclick=()=>{
+  if(S.gameOver) return;
+  if(S.evidence.length<2){
+    showModal('NOT ENOUGH EVIDENCE',
+      'You have barely any clues. Search the manor and question the household before making an accusation.',
+      [{label:'KEEP INVESTIGATING', fn:closeModal}]);
+    beep(150); return;
+  }
+  document.getElementById('modalTitle').textContent='⚖ NAME THE MURDERER';
+  document.getElementById('modalBody').innerHTML='<div class="body">Choose carefully, detective. You only get one accusation.</div>';
+  const box=document.getElementById('modalActions'); box.innerHTML='';
+  SUSPECTS.forEach(s=>{
+    const p=document.createElement('button'); p.className='pick';
+    const f=document.createElement('span'); f.className='f'; f.textContent=s.face;
+    p.appendChild(f); p.appendChild(document.createTextNode(s.name+' — '+s.role));
+    p.onclick=()=>accuse(s.id);
+    box.appendChild(p);
+  });
+  const cancel=document.createElement('button'); cancel.className='modalbtn';
+  cancel.textContent='NOT YET'; cancel.onclick=closeModal; box.appendChild(cancel);
+  document.getElementById('modalOverlay').classList.add('show');
+  beep(520);
+};
+
+function accuse(id){
+  S.gameOver=true;
+  const killer=SUSPECTS.find(s=>s.id===S.killer);
+  const chosen=SUSPECTS.find(s=>s.id===id);
+  closeModal();
+  const m=document.getElementById('modalBox');
+  if(id===S.killer){
+    m.className='modal win';
+    beep(880); setTimeout(()=>beep(1100),120); setTimeout(()=>beep(1320),260);
+    showModal('CASE CLOSED',
+      '<div class="big">🏆</div> CORRECT! <span style="color:var(--gold)">'+chosen.name+'</span> is the murderer!<br><br>'+
+      'The evidence pointed to '+killer.item+'. Their alibi crumpled under scrutiny.<br><br>'+
+      'Justice is served, detective. The manor can rest.');
+    log('🏆 CASE SOLVED — '+chosen.name+' was guilty!');
+  } else {
+    m.className='modal lose';
+    beep(200); setTimeout(()=>beep(140),150);
+    showModal('WRONG ACCUSATION',
+      '<div class="big">💀</div> '+chosen.name+' is INNOCENT.<br><br>'+
+      'The real killer was <span style="color:var(--accent)">'+killer.name+'</span>, who walks free... for now.<br><br>'+
+      'Review the evidence: whose '+killer.item+' matched the clues, and whose alibi broke?');
+    log('❌ Wrong accusation. The killer was '+killer.name+'.');
+  }
+  const act=document.getElementById('modalActions');
+  const again=document.createElement('button'); again.className='modalbtn';
+  again.textContent='↻ NEW CASE'; again.onclick=()=>{ m.className='modal'; closeModal(); newGame(); };
+  act.appendChild(again);
+}
+
+let actx=null;
+function beep(freq){
+  if(!soundOn) return;
+  try{
+    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    const o=actx.createOscillator(), g=actx.createGain();
+    o.type='square'; o.frequency.value=freq;
+    g.gain.setValueAtTime(0.08,actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,actx.currentTime+0.15);
+    o.connect(g); g.connect(actx.destination);
+    o.start(); o.stop(actx.currentTime+0.15);
+  }catch(e){}
+}
+document.getElementById('sndBtn').onclick=function(){
+  soundOn=!soundOn; this.textContent='SOUND: '+(soundOn?'ON':'OFF');
+  if(soundOn) beep(440);
+};
+
+document.getElementById('startBtn').onclick=()=>{
+  document.getElementById('introOverlay').classList.remove('show');
+  beep(440); setTimeout(()=>beep(660),100); setTimeout(()=>beep(880),200);
+  newGame();
+};
+</script>
+</body>
+</function>
+</tool_call><tool_call>
+<function=terminal>
+<parameter=command>
+mkdir -p /workspace/output/games && echo ok
